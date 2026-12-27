@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c43879" />
+      <stop offset="55%" stop-color="#b52d6b" />
+      <stop offset="100%" stop-color="#7a1545" />
+    </linearGradient>
+    <linearGradient id="glass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.09" />
+    </linearGradient>
+    <linearGradient id="glassStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.22" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed rounded square background -->
+  <rect width="512" height="512" rx="112" ry="112" fill="url(#bg)" />
+
+  <!-- Subtle top glow -->
+  <circle cx="130" cy="110" r="170" fill="#ff7ab8" opacity="0.20" />
+  <circle cx="400" cy="420" r="150" fill="#4a0d2c" opacity="0.30" />
+
+  <!-- Glassmorphic planner card -->
+  <rect x="86" y="102" width="340" height="328" rx="64" ry="64" fill="url(#glass)" stroke="url(#glassStroke)" stroke-width="5" />
+
+  <!-- Planner top rings -->
+  <rect x="166" y="72" width="28" height="62" rx="14" fill="#ffffff" opacity="0.95" />
+  <rect x="318" y="72" width="28" height="62" rx="14" fill="#ffffff" opacity="0.95" />
+
+  <!-- Subtle divider -->
+  <line x1="130" y1="176" x2="382" y2="176" stroke="#ffffff" stroke-opacity="0.28" stroke-width="4" stroke-linecap="round" />
+
+  <!-- Progress arc / sparkle on top right of card -->
+  <circle cx="350" cy="140" r="8" fill="#c5ecff" opacity="0.95" />
+  <circle cx="320" cy="140" r="8" fill="#ffffff" opacity="0.55" />
+  <circle cx="290" cy="140" r="8" fill="#ffffff" opacity="0.3" />
+
+  <!-- Dot-matrix "27" matching the original planner aesthetic -->
+  <!-- Digit 2 (3x5 grid, dot radius 10, gap 28) -->
+  <g fill="#ffffff">
+    <!-- Row 1: 111 -->
+    <circle cx="156" cy="224" r="10.5" />
+    <circle cx="186" cy="224" r="10.5" />
+    <circle cx="216" cy="224" r="10.5" />
+    <!-- Row 2: 001 -->
+    <circle cx="156" cy="254" r="10.5" opacity="0.16" />
+    <circle cx="186" cy="254" r="10.5" opacity="0.16" />
+    <circle cx="216" cy="254" r="10.5" />
+    <!-- Row 3: 111 -->
+    <circle cx="156" cy="284" r="10.5" />
+    <circle cx="186" cy="284" r="10.5" />
+    <circle cx="216" cy="284" r="10.5" />
+    <!-- Row 4: 100 -->
+    <circle cx="156" cy="314" r="10.5" />
+    <circle cx="186" cy="314" r="10.5" opacity="0.16" />
+    <circle cx="216" cy="314" r="10.5" opacity="0.16" />
+    <!-- Row 5: 111 -->
+    <circle cx="156" cy="344" r="10.5" />
+    <circle cx="186" cy="344" r="10.5" />
+    <circle cx="216" cy="344" r="10.5" />
+  </g>
+
+  <!-- Digit 7 (3x5 grid) -->
+  <g fill="#ffffff">
+    <!-- Row 1: 111 -->
+    <circle cx="286" cy="224" r="10.5" />
+    <circle cx="316" cy="224" r="10.5" />
+    <circle cx="346" cy="224" r="10.5" />
+    <!-- Row 2: 001 -->
+    <circle cx="286" cy="254" r="10.5" opacity="0.16" />
+    <circle cx="316" cy="254" r="10.5" opacity="0.16" />
+    <circle cx="346" cy="254" r="10.5" />
+    <!-- Row 3: 001 -->
+    <circle cx="286" cy="284" r="10.5" opacity="0.16" />
+    <circle cx="316" cy="284" r="10.5" opacity="0.16" />
+    <circle cx="346" cy="284" r="10.5" />
+    <!-- Row 4: 001 -->
+    <circle cx="286" cy="314" r="10.5" opacity="0.16" />
+    <circle cx="316" cy="314" r="10.5" opacity="0.16" />
+    <circle cx="346" cy="314" r="10.5" />
+    <!-- Row 5: 001 -->
+    <circle cx="286" cy="344" r="10.5" opacity="0.16" />
+    <circle cx="316" cy="314" r="0" />
+    <circle cx="316" cy="344" r="10.5" opacity="0.16" />
+    <circle cx="346" cy="344" r="10.5" />
+  </g>
+
+  <!-- Progress bar inside card bottom -->
+  <rect x="148" y="380" width="216" height="16" rx="8" fill="#ffffff" opacity="0.28" />
+  <rect x="148" y="380" width="154" height="16" rx="8" fill="#ffffff" opacity="0.96" />
+
+  <!-- Original 4-point sparkle stars -->
+  <polygon points="416,84 423,107 446,114 423,121 416,144 409,121 386,114 409,107" fill="#ffffff" />
+  <polygon points="94,394 98,408 112,412 98,416 94,430 90,416 76,412 90,408" fill="#c5ecff" opacity="0.95" />
+</svg>

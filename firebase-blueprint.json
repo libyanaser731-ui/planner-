@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated by UID",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "User email address (PII, owner-only)"
+        },
+        "migratedLocal": {
+          "type": "boolean",
+          "description": "Whether legacy localStorage planner data has been migrated"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated"
+        }
+      },
+      "required": ["uid", "email", "migratedLocal", "createdAt", "updatedAt"]
+    },
+    "PlannerMeta": {
+      "title": "PlannerMeta",
+      "description": "User planner settings, habits list, goals list, and daily targets",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "habits": {
+          "type": "array",
+          "description": "Bounded list of habit names (max 50)"
+        },
+        "habitConfigs": {
+          "type": "object",
+          "description": "Optional bounded map of habit display name, icon, target, and unit (max 50)"
+        },
+        "goals": {
+          "type": "array",
+          "description": "Bounded list of goals [{title, progress}] (max 50)"
+        },
+        "saveGoal": {
+          "type": "number",
+          "description": "Monthly/overall savings target"
+        },
+        "studyGoal": {
+          "type": "number",
+          "description": "Daily study/design hours target"
+        },
+        "supps": {
+          "type": "array",
+          "description": "Optional bounded supplements list (max 50)"
+        },
+        "preferences": {
+          "type": "object",
+          "description": "Optional per-account avatar, language, and theme preferences"
+        },
+        "shop": {
+          "type": "object",
+          "description": "Optional per-account companion shop state {spent, owned, active}"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "habits", "goals", "saveGoal", "studyGoal", "updatedAt"]
+    },
+    "PlannerDay": {
+      "title": "PlannerDay",
+      "description": "Daily planner entry keyed by YYYY-MM-DD under the owning user UID",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dayKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "water": {
+          "type": "number"
+        },
+        "walk": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "number"
+        },
+        "sleep": {
+          "type": "number"
+        },
+        "study": {
+          "type": "number"
+        },
+        "gym": {
+          "type": "boolean"
+        },
+        "gymm": {
+          "type": "number"
+        },
+        "done": {
+          "type": "object"
+        },
+        "tasks": {
+          "type": "array"
+        },
+        "tx": {
+          "type": "array"
+        },
+        "mood": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "journal": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "plan": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "win": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "meals": {
+          "type": "object"
+        },
+        "timeLogs": {
+          "type": "array",
+          "description": "Optional bounded list of custom daily time entries [{label, minutes}] (max 50)"
+        },
+        "bal": {
+          "type": "number"
+        },
+        "focusMinutes": {
+          "type": "number",
+          "description": "Optional daily focus timer study minutes (0 to 1440)"
+        },
+        "habitProgress": {
+          "type": "object",
+          "description": "Optional bounded map of numeric progress for custom habits (max 50)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dayKey",
+        "water",
+        "walk",
+        "sleep",
+        "study",
+        "done",
+        "tasks",
+        "tx",
+        "mood",
+        "journal",
+        "plan",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/info": {
+      "schema": {"$ref": "#/entities/UserProfile"},
+      "description": "Private user profile and local migration state, accessible only by owning UID"
+    },
+    "/users/{userId}/planner/meta": {
+      "schema": {"$ref": "#/entities/PlannerMeta"},
+      "description": "User habits, goals, study and savings targets, accessible only by owning UID"
+    },
+    "/users/{userId}/days/{dayId}": {
+      "schema": {"$ref": "#/entities/PlannerDay"},
+      "description": "Daily planner records indexed by YYYY-MM-DD, accessible only by owning UID"
+    }
+  }
+}

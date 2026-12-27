@@ -1,0 +1,6 @@
+{
+  "name": "بلانر",
+  "description": "مخطط سنوي تفاعلي لعام 2027 بتصميم وردي زجاجي: عادات يومية، ماء، نوم، مشي، تمرين، مذاكرة، مصروفات، يوميات، أهداف، نقاط ومراجعة أسبوعية وشهرية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

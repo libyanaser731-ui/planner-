@@ -1,0 +1,290 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDayId(id) {
+      return id is string && id.size() == 10 && id.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'migratedLocal', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'migratedLocal', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 320
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && (!('email' in request.auth.token) || data.email.lower() == request.auth.token.email.lower())
+        && data.migratedLocal is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() >= 4 && c.size() <= 9 && c.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isValidPixelAvatar(a) {
+      return a is map
+        && a.size() <= 12
+        && a.keys().hasOnly([
+          'gender', 'skin', 'eyeStyle', 'eyeColor', 'hairStyle', 'hairColor',
+          'outfitStyle', 'outfitColor', 'accessory', 'accessoryColor',
+          'bgColor', 'bgPattern'
+        ])
+        && (!('gender' in a) || a.gender in ['girl', 'boy'])
+        && (!('skin' in a) || isValidHexColor(a.skin))
+        && (!('eyeStyle' in a) || a.eyeStyle in ['sparkle', 'sleepy', 'happy', 'cat', 'round'])
+        && (!('eyeColor' in a) || isValidHexColor(a.eyeColor))
+        && (!('hairStyle' in a) || a.hairStyle in ['short', 'long', 'wavy', 'braids', 'hijab'])
+        && (!('hairColor' in a) || isValidHexColor(a.hairColor))
+        && (!('outfitStyle' in a) || a.outfitStyle in ['cardigan', 'hoodie', 'dress', 'sweater', 'shirt', 'vest'])
+        && (!('outfitColor' in a) || isValidHexColor(a.outfitColor))
+        && (!('accessory' in a) || a.accessory in ['none', 'glasses', 'bow', 'flower_crown', 'headphones', 'hat'])
+        && (!('accessoryColor' in a) || isValidHexColor(a.accessoryColor))
+        && (!('bgColor' in a) || isValidHexColor(a.bgColor))
+        && (!('bgPattern' in a) || a.bgPattern in ['none', 'stars', 'dots', 'hearts']);
+    }
+
+    function isValidPreferences(p) {
+      return p is map
+        && p.size() <= 8
+        && p.keys().hasOnly(['animal', 'accessory', 'accessoryColor', 'bgColor', 'lang', 'theme', 'displayName', 'pixelAvatar'])
+        && (!('animal' in p) || p.animal in ['cat', 'sheep', 'rabbit', 'bear', 'panda', 'frog'])
+        && (!('accessory' in p) || p.accessory in ['none', 'glasses', 'flower_crown', 'bow', 'hat', 'crown'])
+        && (!('accessoryColor' in p) || isValidHexColor(p.accessoryColor))
+        && (!('bgColor' in p) || isValidHexColor(p.bgColor))
+        && (!('lang' in p) || p.lang in ['ar', 'en', 'tr', 'es'])
+        && (!('theme' in p) || p.theme in [
+          'pink', 'lavender', 'peach', 'sea_breeze', 'pistachio', 'lemon',
+          'sakura', 'clouds', 'berry', 'mocha', 'mint', 'cotton_candy',
+          'green', 'yellow', 'blue', 'purple'
+        ])
+        && (!('displayName' in p) || (p.displayName is string && p.displayName.size() <= 60))
+        && (!('pixelAvatar' in p) || isValidPixelAvatar(p.pixelAvatar));
+    }
+
+    function isValidShopState(s) {
+      return s is map
+        && s.size() <= 3
+        && s.keys().hasAll(['spent', 'owned'])
+        && s.keys().hasOnly(['spent', 'owned', 'active'])
+        && s.spent is number
+        && s.spent >= 0
+        && s.spent <= 1000000
+        && s.owned is list
+        && s.owned.size() <= 30
+        && s.owned.hasOnly([
+          'cat', 'rabbit', 'frog', 'dog', 'ghost', 'jellyfish', 'dragon',
+          'cloud_pony', 'star_unicorn', 'sky_pegasus', 'moon_steed', 'rainbow_alicorn',
+          'star_princess', 'moon_princess'
+        ])
+        && (!('active' in s) || (s.active is string && s.active.size() <= 40 && s.active in s.owned));
+    }
+
+    // Validation blueprint: PlannerMeta
+    function isValidPlannerMeta(data, userId) {
+      return data.keys().hasAll(['ownerId', 'habits', 'goals', 'saveGoal', 'studyGoal', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'habits', 'habitConfigs', 'goals', 'saveGoal', 'studyGoal', 'supps', 'preferences', 'shop', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.habits is list
+        && data.habits.size() <= 50
+        && (data.habits.size() == 0 || (data.habits[0] is string && data.habits[0].size() <= 120))
+        && data.goals is list
+        && data.goals.size() <= 50
+        && (data.goals.size() == 0 || (
+          data.goals[0] is map
+          && data.goals[0].keys().hasAll(['title', 'progress'])
+          && data.goals[0].keys().hasOnly(['title', 'progress'])
+          && data.goals[0].title is string
+          && data.goals[0].title.size() <= 240
+          && data.goals[0].progress is number
+          && data.goals[0].progress >= 0
+          && data.goals[0].progress <= 100
+        ))
+        && data.saveGoal is number
+        && data.saveGoal >= 0
+        && data.saveGoal <= 1000000000
+        && data.studyGoal is number
+        && data.studyGoal >= 0
+        && data.studyGoal <= 24
+        && (!('supps' in data) || (
+          data.supps is list
+          && data.supps.size() <= 50
+          && (data.supps.size() == 0 || (data.supps[0] is string && data.supps[0].size() <= 120))
+        ))
+        && (!('habitConfigs' in data) || (data.habitConfigs is map && data.habitConfigs.size() <= 50))
+        && (!('preferences' in data) || isValidPreferences(data.preferences))
+        && (!('shop' in data) || isValidShopState(data.shop))
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: PlannerDay
+    function isValidPlannerDay(data, userId, dayId) {
+      return data.keys().hasAll([
+          'ownerId', 'dayKey', 'water', 'walk', 'sleep', 'study',
+          'done', 'tasks', 'tx', 'mood', 'journal', 'plan', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'dayKey', 'water', 'walk', 'steps', 'sleep', 'study',
+          'gym', 'gymm', 'done', 'tasks', 'tx', 'mood', 'journal', 'plan',
+          'win', 'meals', 'timeLogs', 'bal', 'focusMinutes', 'habitProgress', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.dayKey is string
+        && data.dayKey == dayId
+        && data.water is number && data.water >= 0 && data.water <= 200
+        && data.walk is bool
+        && (!('steps' in data) || (data.steps is number && data.steps >= 0 && data.steps <= 250000))
+        && data.sleep is number && data.sleep >= 0 && data.sleep <= 24
+        && data.study is number && data.study >= 0 && data.study <= 24
+        && (!('gym' in data) || data.gym is bool)
+        && (!('gymm' in data) || (data.gymm is number && data.gymm >= 0 && data.gymm <= 600))
+        && data.done is map && data.done.size() <= 100
+        && data.tasks is list && data.tasks.size() <= 100
+        && (data.tasks.size() == 0 || (
+          data.tasks[0] is map
+          && data.tasks[0].keys().hasAll(['t', 'ok'])
+          && data.tasks[0].keys().hasOnly(['t', 'ok'])
+          && data.tasks[0].t is string && data.tasks[0].t.size() <= 500
+          && data.tasks[0].ok is bool
+        ))
+        && data.tx is list && data.tx.size() <= 200
+        && (data.tx.size() == 0 || (
+          data.tx[0] is map
+          && data.tx[0].keys().hasAll(['k', 'n', 'note'])
+          && data.tx[0].keys().hasOnly(['k', 'n', 'note'])
+          && data.tx[0].k is string && data.tx[0].k.size() <= 32
+          && data.tx[0].n is number && data.tx[0].n >= 0 && data.tx[0].n <= 1000000000
+          && data.tx[0].note is string && data.tx[0].note.size() <= 500
+        ))
+        && data.mood is string && data.mood.size() <= 32
+        && data.mood in [
+          '', 'happy', 'sad', 'angry', 'anxious', 'scared', 'embarrassed', 'bored', 'annoyed',
+          '😍', '😊', '😐', '😔', '😤'
+        ]
+        && data.journal is string && data.journal.size() <= 20000
+        && data.plan is string && data.plan.size() <= 10000
+        && (!('win' in data) || (data.win is string && data.win.size() <= 2000))
+        && (!('meals' in data) || (data.meals is map && data.meals.size() <= 20))
+        && (!('timeLogs' in data) || (
+          data.timeLogs is list
+          && data.timeLogs.size() <= 50
+          && (data.timeLogs.size() == 0 || (
+            data.timeLogs[0] is map
+            && data.timeLogs[0].keys().hasAll(['label', 'minutes'])
+            && data.timeLogs[0].keys().hasOnly(['label', 'minutes'])
+            && data.timeLogs[0].label is string && data.timeLogs[0].label.size() <= 120
+            && data.timeLogs[0].minutes is number && data.timeLogs[0].minutes >= 0 && data.timeLogs[0].minutes <= 1440
+          ))
+        ))
+        && (!('bal' in data) || (data.bal is number && data.bal >= 0 && data.bal <= 5))
+        && (!('focusMinutes' in data) || (data.focusMinutes is number && data.focusMinutes >= 0 && data.focusMinutes <= 1440))
+        && (!('habitProgress' in data) || (data.habitProgress is map && data.habitProgress.size() <= 50))
+        && data.updatedAt is timestamp;
+    }
+
+    // Per-user private profile (PII isolated to owner UID only)
+    match /users/{userId}/profile/{docId} {
+      allow get: if isValidId(userId) && docId == 'info' && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && docId == 'info'
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && docId == 'info'
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'migratedLocal', 'updatedAt']);
+      allow delete: if isValidId(userId) && docId == 'info' && isOwner(userId);
+    }
+
+    // Per-user planner metadata (habits, goals, targets)
+    match /users/{userId}/planner/{docId} {
+      allow get: if isValidId(userId) && docId == 'meta' && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && docId == 'meta'
+        && isOwner(userId)
+        && isValidPlannerMeta(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && docId == 'meta'
+        && isOwner(userId)
+        && isValidPlannerMeta(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['habits', 'habitConfigs', 'goals', 'saveGoal', 'studyGoal', 'supps', 'preferences', 'shop', 'updatedAt']);
+      allow delete: if isValidId(userId) && docId == 'meta' && isOwner(userId);
+    }
+
+    // Per-user daily planner records
+    match /users/{userId}/days/{dayId} {
+      allow get: if isValidId(userId) && isValidDayId(dayId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidDayId(dayId)
+        && isOwner(userId)
+        && isValidPlannerDay(incoming(), userId, dayId)
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidDayId(dayId)
+        && isOwner(userId)
+        && isValidPlannerDay(incoming(), userId, dayId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().dayKey == existing().dayKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'water', 'walk', 'steps', 'sleep', 'study', 'gym', 'gymm',
+          'done', 'tasks', 'tx', 'mood', 'journal', 'plan', 'win',
+          'meals', 'timeLogs', 'bal', 'focusMinutes', 'habitProgress', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isValidDayId(dayId) && isOwner(userId);
+    }
+  }
+}
